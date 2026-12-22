@@ -19,6 +19,7 @@ $("inPw").autocomplete="current-password";$("inId").autocomplete="username";
 $("goLogin").onclick=async()=>{const id=$("inId").value.trim();pw=$("usePw").checked?$("inPw").value:"";
   if(id&&pw.length>=4){try{const {data}=await api({a:"load",id,pw});
     if(data){const d=db();d.users[id]={pw,data,joined:Date.now()};putDB(d)}}catch(e){if(e.err==="pw")return $("loginMsg").textContent="비밀번호가 맞지 않아요.";toast("동기화 없이 이 기기에 저장해요")}}
+  {const d=db(),u=d.users[id];if(u&&!u.pw&&pw){u.pw=pw;putDB(d)}}
   login();push()};
 function push(){clearTimeout(timer);timer=setTimeout(()=>{const p=U&&db().users[U].pw;if(p&&p.length>=4&&S)api({a:"save",id:U,pw:p,data:S}).catch(()=>{})},1500)}
 const sv=save;save=()=>{sv();push()};
