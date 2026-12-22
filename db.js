@@ -1,5 +1,6 @@
 const c=require("crypto");
-const U=process.env.KV_REST_API_URL||process.env.UPSTASH_REDIS_REST_URL,T=process.env.KV_REST_API_TOKEN||process.env.UPSTASH_REDIS_REST_TOKEN;
+const env=(...ends)=>{for(const e of ends){const k=Object.keys(process.env).find(k=>k.endsWith(e)&&!k.includes("READ_ONLY"));if(k)return process.env[k]}};
+const U=env("KV_REST_API_URL","REDIS_REST_URL"),T=env("KV_REST_API_TOKEN","REDIS_REST_TOKEN");
 const r=async(...a)=>(await(await fetch(U,{method:"POST",headers:{Authorization:"Bearer "+T},body:JSON.stringify(a)})).json()).result;
 const h=s=>c.createHash("sha256").update("pr:"+s).digest("hex");
 module.exports=async(req,res)=>{
