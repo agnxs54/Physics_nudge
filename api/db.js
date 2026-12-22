@@ -6,14 +6,21 @@ const h=s=>c.createHash("sha256").update("pr:"+s).digest("hex");
 module.exports=async(req,res)=>{
   if(!U)return res.status(503).json({err:"nodb"});
   const b=req.body||{},id=String(b.id||"").slice(0,30);
-  if(b.a==="admin"||b.a==="grant"){
-    if(id!=="admin"||b.pw!==(process.env.ADMIN_PW||"physrun-admin"))return res.status(401).json({err:"pw"});
-    if(b.a==="grant"){const n=Math.floor(+b.coin),to=String(b.to||"");
-      if(!n||!(await r("SISMEMBER","users",to)))return res.status(400).json({err:"user"});
-      await r("INCRBY","gift:"+to,n);return res.json({ok:1})}
-    const out=[];for(const n of await r("SMEMBERS","users")){const d=JSON.parse(await r("GET","u:"+n)||"{}").data||{};
-      out.push({n,coin:d.coin,xp:d.xp,days:Object.keys(d.log||{}).length})}
-    return res.json({users:out})}
+  if(b.a==="log"){if(!/^(home|done):(loss|gain):(show|click)$/.test(b.k))return res.status(400).json({});await r("HINCRBY","nudge",b.k,1);return res.json({ok:1})}
+  if(["admin","grant","reset","setadmin"].includes(b.a)){
+    const me=JSON.parse(await r("GET","admin")||"null")||{id:"admin",h:h(process.env.ADMIN_PW||"physrun-admin")};
+    if(id.toLowerCase()!==me.id.toLowerCase()||h(b.pw)!==me.h)return res.status(401).json({err:"pw"});
+    if(b.a==="setadmin"){const nid=String(b.nid||"").trim().slice(0,30),np=String(b.npw||"");
+      if(!nid||np.length<8)return res.status(400).json({err:"short"});
+      await r("SET","admin",JSON.stringify({id:nid,h:h(np)}));return res.json({ok:1})}
+    if(b.a==="admin"){const users=[];for(const n of await r("SMEMBERS","users")){const d=JSON.parse(await r("GET","u:"+n)||"{}").data||{};
+        users.push({n,coin:d.coin,xp:d.xp,days:Object.keys(d.log||{}).length})}
+      const l=await r("HGETALL","nudge")||[],nudge={};for(let i=0;i<l.length;i+=2)nudge[l[i]]=+l[i+1];return res.json({users,nudge})}
+    const to=String(b.to||"");if(!(await r("SISMEMBER","users",to)))return res.status(400).json({err:"user"});
+    if(b.a==="grant"){const n=Math.floor(+b.coin);if(!n)return res.status(400).json({});await r("INCRBY","gift:"+to,n)}
+    else{if(String(b.npw||"").length<4)return res.status(400).json({err:"short"});
+      const u=JSON.parse(await r("GET","u:"+to));u.h=h(b.npw);await r("SET","u:"+to,JSON.stringify(u))}
+    return res.json({ok:1})}
   if(b.a==="friend"){const n=await r("GET","code:"+String(b.code).slice(0,6));const d=n&&JSON.parse(await r("GET","u:"+n)||"{}").data;
     return res.json(d?{n,days:Object.values(d.log||{}).filter(v=>v>0).length,sv:Object.values(d.pos||{}).reduce((a,v)=>a+v,0),today:(d.log||{})[String(b.day)]||0}:{})}
   if(b.a==="load"||b.a==="save"||b.a==="gift"){
