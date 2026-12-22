@@ -11,7 +11,9 @@ const css=document.createElement("style");css.textContent=`
 #accChips .chip{display:block;padding:0;border:0;background:none;border-radius:0}#accChips i{display:block;aspect-ratio:1;border-radius:6px;margin-bottom:5px}
 #accChips .on i{outline:3px solid var(--ink);outline-offset:2px}.seg{display:flex;gap:8px;margin-top:12px}`;
 document.head.appendChild(css);
-const api=async b=>{const r=await fetch("/api/db",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw j;return j};
+const api=async b=>{const r=await fetch("/api/db",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...b,w:localStorage.prWipe})});const j=await r.json();
+  if(j.wipe){localStorage.prWipe=j.wipe;if(Object.values(db().users).some(u=>u.data)){localStorage.removeItem(DBK);location.reload();throw j}return api(b)}
+  if(!r.ok)throw j;return j};
 const card=h=>{const d=document.createElement("div");d.className="card";d.innerHTML=h;return d};
 /* 동기화 */
 let pw="",timer;const login=$("goLogin").onclick;
@@ -115,7 +117,24 @@ function stats(){
   const box2=card(`<div class="h2">주간·월간</div>${table(["기간","푼 문제","실천","하루 평균","정답률"],[range("이번 주",at(mon),at(0)),range("지난주",at(mon-7),at(mon-1)),range("지난주 이때까지",at(mon-7),at(-7)),range("이번 달",day(y,m,1),at(0)),range("지난달",day(y,m-1,1),day(y,m,0)),range("지난달 이날까지",day(y,m-1,1),lm)])}`);
   const box3=card(`<div class="h2">최근 7일</div>${week.map(([x,n])=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px"><span style="width:44px">${x.getMonth()+1}/${x.getDate()}</span><i style="height:12px;background:var(--a);width:${n/max*65}%"></i>${n}</div>`).join("")}`);
   const box4=card(`<div class="h2">받은 내역</div>${(S.hist||[]).length?S.hist.slice(0,30).map(h=>`<p style="font-size:14px;padding:6px 0;border-top:1px solid var(--line)">${new Date(h.t).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"})} ${h.text}</p>`).join(""):'<p class="sub">아직 받은 게 없어요. 지금부터 받는 것이 여기에 쌓여요.</p>'}`);
-  const w=document.createElement("div");w.id="statBox";w.append(box,box2,box3,box4);return w}
+  const w=document.createElement("div");w.id="statBox";w.append(box,box2,box3,...more(at,sum,table,mon),box4);return w}
+function more(at,sum,table,mon){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth(),keys=n=>[...Array(n)].map((_,i)=>key(at(-i))),n=x=>S.log[key(x)]||0;
+  const sets=[keys(1),keys(1-mon),keys(30)];
+  const rank=card(`<div class="h2">앱 안에서 내 위치</div><p class="sub">불러오는 중</p>`);
+  api({a:"rank",sets}).then(({out})=>{rank.innerHTML=`<div class="h2">앱 안에서 내 위치</div>`+(out.length<2?'<p class="sub">비교할 사람이 아직 없어요. 친구가 비밀번호로 로그인하면 보여요.</p>':table(["기간","내 문항","순위","한 등수 올리려면"],["오늘","이번 주","최근 30일"].map((l,i)=>{const me=sets[i].reduce((s,k)=>s+(S.log[k]||0),0),up=out.map(o=>o[i]).filter(v=>v>me);
+    return[l,me,`${out.length}명 중 ${up.length+1}등`,up.length?`${Math.min(...up)-me+1}문항 더`:"지금 1등"]})))}).catch(()=>rank.remove());
+  const first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate(),top=Math.max(1,...[...Array(days)].map((_,i)=>n(new Date(y,m,i+1))));
+  const cal=card(`<div class="h2">${m+1}월 달력</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px;text-align:center;font-size:12px">${[..."월화수목금토일"].map(d=>`<b>${d}</b>`).join("")}${"<i></i>".repeat(first)}${[...Array(days)].map((_,i)=>{const c=n(new Date(y,m,i+1));return`<div style="padding:5px 0;border-radius:4px;background:color-mix(in srgb,var(--a) ${c?25+c/top*70:0}%,var(--card2))">${i+1}<br>${c||"·"}</div>`}).join("")}</div>`);
+  const bars=(title,labels,vals,note="")=>{const t=Math.max(1,...vals);return card(`<div class="h2">${title}</div><div style="display:flex;gap:3px;align-items:flex-end;height:120px;margin-top:10px">${vals.map(v=>`<i title="${v}" style="flex:1;height:${v/t*100}%;background:var(--a)"></i>`).join("")}</div><div style="display:flex;gap:3px;font-size:11px;text-align:center">${labels.map(l=>`<span style="flex:1">${l}</span>`).join("")}</div><p class="sub" style="font-size:13px">${note}</p>`)};
+  const wd=[0,0,0,0,0,0,0];for(let i=0;i<28;i++){const x=at(-i);wd[(x.getDay()+6)%7]+=n(x)/4}
+  const trend=[...Array(30)].map((_,i)=>n(at(i-29)));let acc=0;const cum=trend.map(v=>acc+=v);
+  let run=0,best=0,cur=0;for(let i=-365;i<=0;i++){run=n(at(i))?run+1:0;best=Math.max(best,run);if(run||i<0)cur=run}
+  const hours=Array(24).fill(0),sess=[0,0,0,0];
+  Object.values(S.tl||{}).forEach(l=>{let c=0,last=null;l.map(v=>v>>1).forEach(t=>{hours[t/60|0]++;if(last!==null&&t-last>10){sess[c<=3?0:c<=5?1:c<=10?2:3]++;c=0}c++;last=t});if(c)sess[c<=3?0:c<=5?1:c<=10?2:3]++});
+  const goal=card(`<div class="h2">꾸준함</div><p class="sub">지금 ${cur}일 연속, 최고 ${best}일.${n(at(0))?"":cur?` 오늘 안 풀면 ${cur}일 기록이 끊겨요.`:" 오늘 안 풀면 연속 기록이 0일에 머물러요."}</p>`);
+  return[rank,goal,cal,bars("요일별 평균 (최근 4주)",[..."월화수목금토일"],wd),bars("최근 30일 누적",["30일 전","오늘"],cum,`모두 ${acc}문항`),
+    bars("하루 리듬",["0시","6시","12시","18시","23시"],hours,"문제를 푼 시각이에요."),bars("한 번에 푼 문항",["1-3","4-5","6-10","11+"],sess,"10분 넘게 쉬면 새로 셉니다.")]}
 const rec=FILL.record;FILL.record=()=>{rec();$("statBox")?.remove();$("record").appendChild(stats())};
 if(U&&S){push();gift();go("home",false);const p=db().users[U].pw;if(p&&p.length>=4)api({a:"load",id:U,pw:p}).then(({data})=>{if(data&&data.xp>S.xp){S=Object.assign({},DEF,data);save();go("home",false)}}).catch(()=>{})}
 })();

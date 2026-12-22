@@ -1,4 +1,4 @@
-const CACHE="physrun-v7-1-0";
+const CACHE="physrun-v7-2-0";
 const FILES=["./","./index.html","./questions.js","./questions-plus.js","./extras.js","./patch.js","./manifest.webmanifest","./icon-192.png","./icon-512.png","./icon-180.png"];
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES).catch(()=>{})).then(()=>self.skipWaiting()));

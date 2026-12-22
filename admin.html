@@ -17,6 +17,7 @@ table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #b8b09c;
 <h2>문구별 선택률</h2><table id="n"></table><p id="sum"></p>
 <h2>사용자</h2><table id="u"></table><p class="no">비밀번호를 잊은 친구는 ‘비번 바꾸기’로 새 비밀번호를 정해 알려 주세요.</p>
 <button onclick="print()">PDF로 내보내기</button><button id="re">새로고침</button>
+<div class="no"><h2>전체 초기화</h2><p>모든 사용자 기록, 통계, 대결 방을 지워요. 되돌릴 수 없고, 관리자 계정은 남아요.</p><button id="wp">전체 삭제</button></div>
 <div class="no"><h2>관리자 계정 바꾸기</h2><input id="ni" placeholder="새 아이디" autocapitalize="none"><input id="np" type="password" placeholder="새 비밀번호 8자 이상" autocomplete="new-password"><button id="sa">바꾸기</button></div></main>
 <p class="no"><a href="./" style="color:inherit">앱으로 돌아가기</a></p>
 <script>
@@ -42,6 +43,7 @@ async function load(){say("불러오는 중");const j=await call({a:"admin"});
     row(u,[x.n,x.coin??0,x.xp??0,x.days,box])}}
 $("in").onsubmit=e=>{e.preventDefault();me={id:$("i").value.trim(),pw:$("p").value};load()};
 $("re").onclick=load;
+$("wp").onclick=async()=>{if(prompt("모두 지우려면 ‘초기화’를 입력하세요")!=="초기화")return;const j=await call({a:"wipe"});if(j.ok){await load();say("모두 지웠어요")}else say("지우지 못했어요")};
 $("sa").onclick=async()=>{const nid=$("ni").value.trim(),npw=$("np").value,j=await call({a:"setadmin",nid,npw});
   if(j.ok){me={id:nid,pw:npw};$("ni").value=$("np").value="";say("관리자 계정을 바꿨어요")}else say("아이디를 넣고 비밀번호는 8자 이상으로 해 주세요")};
 </script></html>
