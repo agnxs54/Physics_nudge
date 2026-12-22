@@ -1,0 +1,21 @@
+const c=require("crypto");
+const U=process.env.KV_REST_API_URL||process.env.UPSTASH_REDIS_REST_URL,T=process.env.KV_REST_API_TOKEN||process.env.UPSTASH_REDIS_REST_TOKEN;
+const r=async(...a)=>(await(await fetch(U,{method:"POST",headers:{Authorization:"Bearer "+T},body:JSON.stringify(a)})).json()).result;
+const h=s=>c.createHash("sha256").update("pr:"+s).digest("hex");
+module.exports=async(req,res)=>{
+  if(!U)return res.status(503).json({err:"nodb"});
+  const b=req.body||{},id=String(b.id||"").slice(0,30);
+  if(b.a==="admin"){
+    if(id!=="admin"||b.pw!==(process.env.ADMIN_PW||"physrun-admin"))return res.status(401).json({err:"pw"});
+    const out=[];for(const n of await r("SMEMBERS","users")){const d=JSON.parse(await r("GET","u:"+n)||"{}").data||{};
+      out.push({n,coin:d.coin,xp:d.xp,days:Object.keys(d.log||{}).length})}
+    return res.json({users:out})}
+  if(b.a==="load"||b.a==="save"){
+    const old=JSON.parse(await r("GET","u:"+id)||"null");
+    if(!id||String(b.pw||"").length<4)return res.status(400).json({err:"short"});
+    if(old&&old.h!==h(b.pw))return res.status(401).json({err:"pw"});
+    if(b.a==="load")return res.json({data:old&&old.data});
+    await r("SET","u:"+id,JSON.stringify({h:h(b.pw),data:b.data}));await r("SADD","users",id);return res.json({ok:1})}
+  const k="d:"+String(b.room).slice(0,8);
+  if(b.a==="set"){const ok=await r("HSETNX",k,String(b.f),JSON.stringify(b.v));await r("EXPIRE",k,604800);return res.json({ok})}
+  const l=await r("HGETALL",k)||[],o={};for(let i=0;i<l.length;i+=2)o[l[i]]=JSON.parse(l[i+1]);res.json(o)};

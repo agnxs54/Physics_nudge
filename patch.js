@@ -1,0 +1,79 @@
+(()=>{
+const css=document.createElement("style");css.textContent=`
+.topbar{padding-left:max(48px,env(safe-area-inset-left))!important;padding-right:max(48px,env(safe-area-inset-right))!important}
+.back{left:max(48px,env(safe-area-inset-left))!important}
+#gachaStage{height:auto!important;min-height:210px}
+.prizeStage{overflow:auto}.prizeStage>div{margin:auto}.rays{display:none!important}.prizeArt{margin:0 auto;position:relative!important}
+#tutorBubble{left:auto!important;bottom:auto!important;transform:none!important;right:16px;top:70px;max-width:280px;animation:none!important}
+.miscon{background:none!important;border-radius:0!important;border:0;border-left:3px solid var(--o);padding:2px 0 2px 12px!important}.miscon .t{letter-spacing:0!important}
+.blink{animation:blink 1.1s ease-in-out infinite}@keyframes blink{50%{opacity:.45}}
+#accChips{display:grid!important;grid-template-columns:repeat(4,1fr);gap:12px}
+#accChips .chip{display:block;padding:0;border:0;background:none;border-radius:0}#accChips i{display:block;aspect-ratio:1;border-radius:6px;margin-bottom:5px}
+#accChips .on i{outline:3px solid var(--ink);outline-offset:2px}.seg{display:flex;gap:8px;margin-top:12px}`;
+document.head.appendChild(css);
+const api=async b=>{const r=await fetch("/api/db",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw j;return j};
+const card=h=>{const d=document.createElement("div");d.className="card";d.innerHTML=h;return d};
+/* 동기화 */
+let pw="",timer;const login=$("goLogin").onclick;
+$("inPw").autocomplete="current-password";$("inId").autocomplete="username";
+$("goLogin").onclick=async()=>{const id=$("inId").value.trim();pw=$("usePw").checked?$("inPw").value:"";
+  if(id&&pw.length>=4){try{const {data}=await api({a:"load",id,pw});
+    if(data){const d=db();d.users[id]={pw,data,joined:Date.now()};putDB(d)}}catch(e){if(e.err==="pw")return $("loginMsg").textContent="비밀번호가 맞지 않아요.";toast("동기화 없이 이 기기에 저장해요")}}
+  login();push()};
+function push(){clearTimeout(timer);timer=setTimeout(()=>{const p=U&&db().users[U].pw;if(p&&p.length>=4&&S)api({a:"save",id:U,pw:p,data:S}).catch(()=>{})},1500)}
+const sv=save;save=()=>{sv();push()};
+$("goLogin").insertAdjacentHTML("afterend",`<p class="tiny" style="margin-top:14px;text-align:center">비밀번호 4자 이상이면 다른 기기에서도 기록이 이어져요<br><a href="admin.html" style="color:inherit">관리자용</a> (아이디 admin, 비밀번호 physrun-admin)</p>`);
+/* 문제 유형 바꾸기 */
+const TERMS=[["돌림힘","알짜힘","무게중심","운동량","충격량","가속도","관성"],["운동 에너지","퍼텐셜 에너지","역학적 에너지","열에너지","내부 에너지"],["전기장","자기장","전위차","전류","저항","유도 전류"],["파장","진동수","굴절","간섭","회절","전반사"],["광전 효과","물질파","양자화","에너지 준위","반도체"]];
+const rnd=a=>a[Math.random()*a.length|0],mix=a=>a.sort(()=>Math.random()-.5);
+function vary(q){
+  const x=Math.random();
+  if(q.t==="num"&&q.u&&x<.35)return{...q,t:"mc",q:q.q+" 이때 답에 붙는 단위는?",o:mix([...new Set([q.u,...mix(["N","J","W","m/s","m/s²","kg·m/s","N·m","Hz","V","Ω"])])].slice(0,4)),a:null,unitAns:q.u};
+  const src=q.t==="ox"&&q.a===0?q.q:q.e;
+  for(const g of TERMS){const t=g.find(w=>src.includes(w));
+    if(t&&x<.65){const o=mix([t,...mix(g.filter(w=>w!==t)).slice(0,3)]);return{...q,t:"mc",q:"빈칸에 들어갈 말은? "+src.replaceAll(t,"(　　)"),o,a:o.indexOf(t),h:"이 단원의 핵심 개념이에요."}}}
+  if(q.t==="mc"&&x>.65){const yes=Math.random()<.5,v=yes?q.o[q.a]:rnd(q.o.filter((_,i)=>i!==q.a));return{...q,t:"ox",q:`‘${q.q}’의 답은 ‘${v}’이다.`,a:yes?0:1}}
+  return q}
+const start=startSession;startSession=(...a)=>{start(...a);Q=Q.map(q=>{const v=vary(q);if(v.unitAns)v.a=v.o.indexOf(v.unitAns);return v});drawQ()};
+/* 손실 프레이밍 */
+const loss=()=>streak()>0?`오늘 안 풀면 ${streak()}일 연속 기록이 사라져요.`:"오늘 안 풀면 어제 배운 것부터 흐려져요.";
+const home=FILL.home||fillHome;
+const fh=()=>{home();$("lossBox")?.remove();const n=S.log[dkey()]||0,d=card(n>=S.daily?`<div class="h2">오늘 몫 완료</div><p class="sub">지금 멈추면 방금 푼 것과 비슷한 문제를 복습할 기회를 놓쳐요.</p><button class="btn blink" style="margin-top:10px">3문항 더 풀기</button>`:`<p class="sub">${loss()}</p><button class="btn blink" style="margin-top:10px">지금 풀기</button>`);d.id="lossBox";d.querySelector("button").onclick=()=>openQuiz(3);$("home").prepend(d)};
+FILL.home=fh;
+const done=renderDone;renderDone=()=>{done();$("moreBtn").classList.add("blink");$("homeBtn").className="btn sec";$("homeBtn").textContent="그만하기 (복습 기회 놓치기)"};
+["wCoin","wXp"].forEach(i=>$(i).onclick=()=>go("shop"));
+/* 레벨 목록 + 복권 */
+const ODDS=[[1,500],[5,150],[14,60],[30,20],[50,0]];
+const shop=FILL.shop;FILL.shop=()=>{shop();
+  if(S.lotto&&S.lotto.day!==dkey()){let x=Math.random()*100,w=0;for(const[p,c]of ODDS){if((x-=p)<0){w=c;break}}S.coin+=w;S.last=w;delete S.lotto;save();drawWallet();toast(w?`복권 당첨! ${w}코인`:"어제 복권은 꽝이에요")}
+  $("lottoBox")?.remove();const d=card(`<div class="h2">복권 30코인</div><p class="sub">${ODDS.map(([p,c])=>`${c?c+"코인":"꽝"} ${p}%`).join(", ")}<br>결과는 내일 상점에서 열려요. 하루 한 장.</p><button class="btn" style="margin-top:10px" ${S.lotto?"disabled":""}>${S.lotto?"내일 결과 확인":"사기"}</button>`);d.id="lottoBox";
+  d.querySelector("button").onclick=()=>{if(S.coin<30)return toast("코인이 부족해요");S.coin-=30;S.lotto={day:dkey()};save();drawWallet();FILL.shop()};$("shop").appendChild(d);
+  const n=$("lvName");n.textContent+=" ›";n.parentElement.onclick=()=>{const l=lvOf(S.xp);let m=$("lvList");if(m)return m.remove();m=card(LVNAME.map((v,i)=>`<p style="padding:6px 0;${i+1===l?"font-weight:800;color:var(--a)":""}">Lv.${i+1} ${v} <span class="tiny">${xpFor(i+1)} XP${i+1===l?" · 지금":i===l?` · ${xpFor(i+1)-S.xp} XP 남음`:""}</span></p>`).join(""));m.id="lvList";n.closest(".card")?.after(m)}};
+/* 함께 / AI 나누기 + 코인 대결 */
+const sec=$("friends"),ai=$("rivalGrid").closest(".card");
+const seg=document.createElement("div");seg.className="seg";seg.innerHTML=`<button class="chip">친구와 함께</button><button class="chip">AI 대결</button>`;sec.children[0].after(seg);
+const bet=card(`<div class="h2">코인 걸고 대결</div><p class="sub">5문제를 각자 풀고, 더 많이 맞힌 사람이 건 코인을 모두 가져가요.</p><input class="fld" id="stake" type="number" min="1" placeholder="걸 코인"><button class="btn" id="mkRoom" style="margin:8px 0">방 만들기</button><input class="fld" id="roomIn" placeholder="받은 방 코드"><button class="btn sec" id="joinRoom" style="margin-top:8px">참가하기</button><p class="sub" id="betMsg"></p>`);sec.appendChild(bet);
+const tab=n=>{[...sec.children].forEach(c=>{if(c.classList.contains("card"))c.classList.toggle("hide",(c===ai)!==(n===1))});[...seg.children].forEach((b,i)=>b.classList.toggle("on",i===n))};
+[...seg.children].forEach((b,i)=>b.onclick=()=>tab(i));
+const fr=FILL.friends;FILL.friends=()=>{fr();tab(0)};
+let duel=null;
+async function enter(room,stake,f){
+  if(!(stake>0)||S.coin<stake)return toast("코인을 확인해 주세요");
+  try{const {ok}=await api({a:"set",room,f,v:{n:U,stake}});if(!ok)return toast("이미 찬 방이에요")}catch(e){return toast("서버 DB를 연결해야 해요")}
+  S.coin-=stake;S.duel={room,stake,f};save();drawWallet();duel=S.duel;alert(`방 코드 ${room}\n친구에게 알려 주세요. 5문제를 시작해요.`);openQuiz(5)}
+$("mkRoom").onclick=()=>enter(Math.random().toString(36).slice(2,7).toUpperCase(),Math.floor(+$("stake").value),"A");
+$("joinRoom").onclick=async()=>{const room=$("roomIn").value.trim().toUpperCase();try{const o=await api({a:"get",room});if(!o.A)return toast("없는 방이에요");if(confirm(`${o.A.n}님과 ${o.A.stake}코인 대결할까요?`))enter(room,o.A.stake,"B")}catch(e){toast("서버 DB를 연결해야 해요")}};
+const fin=finishSession;finishSession=()=>{if(duel){api({a:"set",room:duel.room,f:"s"+duel.f,v:sess.f}).then(poll);duel=null}fin()};
+async function poll(){const d=S&&S.duel;if(!d)return;try{const o=await api({a:"get",room:d.room});if(o.sA==null||o.sB==null||!S.duel)return;
+  const me=o["s"+d.f],you=o[d.f==="A"?"sB":"sA"];S.coin+=me>you?d.stake*2:me===you?d.stake:0;delete S.duel;save();drawWallet();toast(me>you?`이겼어요! ${d.stake*2}코인 획득`:me===you?"비겨서 돌려받았어요":"졌어요. 건 코인이 넘어갔어요")}catch(e){}}
+setInterval(poll,5000);
+/* 테마 색 사각형 + 매일 알림 */
+const set=FILL.setting;
+FILL.setting=()=>{set();$("accChips").querySelectorAll(".chip").forEach(b=>{if(!b.querySelector("i"))b.innerHTML=`<i style="background:${ACOL[b.dataset.v]}"></i>${b.textContent}`});
+  if(!$("icsBtn")){$("setTime").insertAdjacentHTML("afterend",`<button class="btn sec sm" id="icsBtn" style="margin-top:8px">캘린더에 매일 알림 넣기</button>`);
+  $("icsBtn").onclick=()=>{const t=(S.time||"07:40").replace(":","")+"00",d=dkey().split("-").map(x=>x.padStart(2,"0")).join("");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:physrun\r\nBEGIN:VEVENT\r\nUID:physrun-daily\r\nDTSTAMP:${d}T000000Z\r\nDTSTART:${d}T${t}\r\nRRULE:FREQ=DAILY\r\nSUMMARY:오늘 안 풀면 연속 기록이 끊겨요\r\nURL:${location.origin}\r\nBEGIN:VALARM\r\nTRIGGER:PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:물리 런\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`],{type:"text/calendar"}));a.download="physics-run.ics";a.click()}}};
+/* 효과음: 버튼 터치 */
+document.addEventListener("click",e=>{if(S&&S.sound&&e.target.closest("button,.walchip"))beep(660,.04,"triangle",.05)},true);
+if(U&&S){go("home",false);const p=db().users[U].pw;if(p&&p.length>=4)api({a:"load",id:U,pw:p}).then(({data})=>{if(data&&data.xp>S.xp){S=Object.assign({},DEF,data);save();go("home",false)}}).catch(()=>{})}
+})();

@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>관리자</title>
+<style>body{font:16px system-ui;max-width:640px;margin:auto;padding:20px}input,button{font:inherit;padding:10px;margin:3px}td,th{border-bottom:1px solid #ccc;padding:8px}table{width:100%;border-collapse:collapse}</style>
+<h2>물리 런 관리자</h2><input id="i" placeholder="아이디"><input id="p" type="password" placeholder="비밀번호"><button id="b">보기</button><div id="o"></div><p><a href="./">앱으로</a></p>
+<script>b.onclick=async()=>{o.textContent="불러오는 중";try{const j=await(await fetch("/api/db",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({a:"admin",id:i.value,pw:p.value})})).json();
+if(!j.users){o.textContent=j.err==="nodb"?"DB가 아직 연결되지 않았어요":"아이디나 비밀번호가 달라요";return}
+o.innerHTML="<table><tr><th>이름<th>코인<th>경험치<th>실천일</table>";for(const u of j.users){const tr=o.firstChild.insertRow();[u.n,u.coin,u.xp,u.days].forEach(v=>tr.insertCell().textContent=v??0)}}catch(e){o.textContent="서버에 연결하지 못했어요"}}</script>
