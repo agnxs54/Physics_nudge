@@ -1,8 +1,47 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>관리자</title>
-<style>body{font:16px system-ui;max-width:640px;margin:auto;padding:20px}input,button{font:inherit;padding:10px;margin:3px}td,th{border-bottom:1px solid #ccc;padding:8px}table{width:100%;border-collapse:collapse}</style>
-<h2>물리 런 관리자</h2><input id="i" placeholder="아이디"><input id="p" type="password" placeholder="비밀번호"><button id="b">보기</button><div id="o"></div><p><a href="./">앱으로</a></p>
-<script>const call=async x=>(await fetch("/api/db",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:i.value,pw:p.value,...x})})).json();
-b.onclick=async()=>{o.textContent="불러오는 중";try{const j=await(await fetch("/api/db",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({a:"admin",id:i.value,pw:p.value})})).json();
-if(!j.users){o.textContent=j.err==="nodb"?"DB가 아직 연결되지 않았어요":"아이디나 비밀번호가 달라요";return}
-o.innerHTML="<table><tr><th>이름<th>코인<th>경험치<th>실천일</table>";for(const u of j.users){const tr=o.firstChild.insertRow();[u.n,u.coin,u.xp,u.days].forEach(v=>tr.insertCell().textContent=v??0);const g=document.createElement("button");g.textContent="코인 주기";tr.insertCell().append(g);
-g.onclick=async()=>{const n=+prompt(u.n+"에게 줄 코인");if(!n)return;const r=await call({a:"grant",to:u.n,coin:n});alert(r.ok?"보냈어요. 상대가 앱을 열면 받아요.":"보내지 못했어요")}}}catch(e){o.textContent="서버에 연결하지 못했어요"}}</script>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>물리 런 관리 장부</title>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0 auto;max-width:760px;padding:28px 20px 60px;background:#f3efe4;color:#1d1b17;font:16px/1.7 "Nanum Myeongjo",serif}
+h1{margin:0;font-size:40px;text-align:center;border-bottom:6px double;padding-bottom:10px}
+h2{font-size:22px;border-bottom:2px solid;margin:34px 0 6px}
+input,button{font:inherit;color:inherit;background:none;border:0;border-bottom:1.5px solid;padding:8px 4px;margin:4px 8px 4px 0;border-radius:0}
+button{border:1.5px solid;padding:5px 14px;box-shadow:2px 2px 0 #1d1b17}button:active{transform:translate(2px,2px);box-shadow:none}
+table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #b8b09c;padding:8px 4px;text-align:left}
+.bar{display:inline-block;height:11px;background:#9d2f23;print-color-adjust:exact;-webkit-print-color-adjust:exact;margin-right:8px}
+#msg{color:#9d2f23;min-height:1.7em}[hidden]{display:none}
+@media print{button,.no{display:none}body{background:#fff}}
+</style>
+<h1>물리 런 관리 장부</h1><p id="msg"></p>
+<form id="in"><input id="i" placeholder="아이디" autocapitalize="none" autocomplete="username"><input id="p" type="password" placeholder="비밀번호" autocomplete="current-password"><button>들어가기</button></form>
+<main id="m" hidden><p id="when"></p>
+<h2>문구별 선택률</h2><table id="n"></table><p id="sum"></p>
+<h2>사용자</h2><table id="u"></table><p class="no">비밀번호를 잊은 친구는 ‘비번 바꾸기’로 새 비밀번호를 정해 알려 주세요.</p>
+<button onclick="print()">PDF로 내보내기</button><button id="re">새로고침</button>
+<div class="no"><h2>관리자 계정 바꾸기</h2><input id="ni" placeholder="새 아이디" autocapitalize="none"><input id="np" type="password" placeholder="새 비밀번호 8자 이상" autocomplete="new-password"><button id="sa">바꾸기</button></div></main>
+<p class="no"><a href="./" style="color:inherit">앱으로 돌아가기</a></p>
+<script>
+const $=x=>document.getElementById(x);let me;
+const call=async x=>{try{return await(await fetch("/api/db",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...me,...x})})).json()}catch(e){return{err:"net"}}};
+const say=t=>$("msg").textContent=t;
+const row=(t,cells,tag="td")=>{const tr=t.insertRow();cells.forEach(c=>{const d=document.createElement(tag);d.append(c);tr.append(d)});return tr};
+const btn=(t,f)=>{const b=document.createElement("button");b.textContent=t;b.onclick=f;return b};
+async function load(){say("불러오는 중");const j=await call({a:"admin"});
+  if(!j.users)return say(j.err==="pw"?"아이디나 비밀번호가 달라요":j.err==="nodb"?"DB가 연결되지 않았어요":"서버에 연결하지 못했어요");
+  say("");$("in").hidden=true;$("m").hidden=false;$("when").textContent=new Date().toLocaleString("ko-KR")+" 기준, 사용자 "+j.users.length+"명";
+  const n=$("n"),u=$("u");n.innerHTML=u.innerHTML="";row(n,["화면","문구","보여 준 횟수","누른 횟수","선택률"],"th");
+  const tot={loss:[0,0],gain:[0,0]};
+  for(const[pl,pn]of[["home","첫 화면"],["done","완료 화면"]])for(const[v,vn]of[["loss","안 하면 잃어요"],["gain","하면 얻어요"]]){
+    const s=j.nudge[`${pl}:${v}:show`]||0,c=j.nudge[`${pl}:${v}:click`]||0,rate=s?Math.round(c/s*100):0;tot[v][0]+=s;tot[v][1]+=c;
+    const cell=document.createElement("span"),bar=document.createElement("i");bar.className="bar";bar.style.width=rate*.8+"px";cell.append(bar,s?rate+"%":"자료 없음");row(n,[pn,vn,s,c,cell])}
+  const pc=([s,c])=>s?Math.round(c/s*100)+"% ("+c+"/"+s+")":"자료 없음";
+  $("sum").textContent=`합계: 손실 문구 ${pc(tot.loss)}, 이득 문구 ${pc(tot.gain)}. 횟수가 적을 때의 차이는 우연일 수 있어요.`;
+  row(u,["이름","코인","경험치","실천일",""],"th");
+  for(const x of j.users){const box=document.createElement("span");box.className="no";
+    box.append(btn("코인 주기",async()=>{const c=+prompt(x.n+"에게 줄 코인");if(c)say((await call({a:"grant",to:x.n,coin:c})).ok?"코인을 보냈어요":"보내지 못했어요")}),
+      btn("비번 바꾸기",async()=>{const npw=prompt(x.n+"의 새 비밀번호 (4자 이상)");if(npw)say((await call({a:"reset",to:x.n,npw})).ok?"바꿨어요. 친구에게 새 비밀번호를 알려 주세요":"바꾸지 못했어요. 4자 이상인지 확인해 주세요")}));
+    row(u,[x.n,x.coin??0,x.xp??0,x.days,box])}}
+$("in").onsubmit=e=>{e.preventDefault();me={id:$("i").value.trim(),pw:$("p").value};load()};
+$("re").onclick=load;
+$("sa").onclick=async()=>{const nid=$("ni").value.trim(),npw=$("np").value,j=await call({a:"setadmin",nid,npw});
+  if(j.ok){me={id:nid,pw:npw};$("ni").value=$("np").value="";say("관리자 계정을 바꿨어요")}else say("아이디를 넣고 비밀번호는 8자 이상으로 해 주세요")};
+</script></html>

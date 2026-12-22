@@ -23,7 +23,7 @@ $("goLogin").onclick=async()=>{const id=$("inId").value.trim();pw=$("usePw").che
   login();push()};
 function push(){clearTimeout(timer);timer=setTimeout(()=>{const p=U&&db().users[U].pw;if(p&&p.length>=4&&S)api({a:"save",id:U,pw:p,data:S}).catch(()=>{})},1500)}
 const sv=save;save=()=>{sv();push()};
-$("goLogin").insertAdjacentHTML("afterend",`<p class="tiny" style="margin-top:14px;text-align:center">비밀번호 4자 이상이면 다른 기기에서도 기록이 이어져요<br><a href="admin.html" style="color:inherit">관리자용</a> (아이디 admin, 비밀번호 physrun-admin)</p>`);
+$("goLogin").insertAdjacentHTML("afterend",`<p class="tiny" style="margin-top:14px;text-align:center">비밀번호 4자 이상이면 다른 기기에서도 기록이 이어져요</p>`);
 /* 문제 유형 바꾸기 */
 const TERMS=[["돌림힘","알짜힘","무게중심","운동량","충격량","가속도","관성"],["운동 에너지","퍼텐셜 에너지","역학적 에너지","열에너지","내부 에너지"],["전기장","자기장","전위차","전류","저항","유도 전류"],["파장","진동수","굴절","간섭","회절","전반사"],["광전 효과","물질파","양자화","에너지 준위","반도체"]];
 const rnd=a=>a[Math.random()*a.length|0],mix=a=>a.sort(()=>Math.random()-.5);
@@ -36,12 +36,16 @@ function vary(q){
   if(q.t==="mc"&&x>.65){const yes=Math.random()<.5,v=yes?q.o[q.a]:rnd(q.o.filter((_,i)=>i!==q.a));return{...q,t:"ox",q:`‘${q.q}’의 답은 ‘${v}’이다.`,a:yes?0:1}}
   return q}
 const start=startSession;startSession=(...a)=>{start(...a);Q=Q.map(q=>{const v=vary(q);if(v.unitAns)v.a=v.o.indexOf(v.unitAns);return v});drawQ()};
-/* 손실 프레이밍 */
-const loss=()=>streak()>0?`오늘 안 풀면 ${streak()}일 연속 기록이 사라져요.`:"오늘 안 풀면 어제 배운 것부터 흐려져요.";
-const home=FILL.home||fillHome;
-const fh=()=>{home();$("lossBox")?.remove();const n=S.log[dkey()]||0,d=card(n>=S.daily?`<div class="h2">오늘 몫 완료</div><p class="sub">지금 멈추면 방금 푼 것과 비슷한 문제를 복습할 기회를 놓쳐요.</p><button class="btn blink" style="margin-top:10px">3문항 더 풀기</button>`:`<p class="sub">${loss()}</p><button class="btn blink" style="margin-top:10px">지금 풀기</button>`);d.id="lossBox";d.querySelector("button").onclick=()=>openQuiz(3);$("home").prepend(d)};
-FILL.home=fh;
-const done=renderDone;renderDone=()=>{done();$("moreBtn").classList.add("blink");$("homeBtn").className="btn sec";$("homeBtn").textContent="그만하기 (복습 기회 놓치기)"};
+/* 손실·이득 문구 비교: 하루마다 한쪽을 보여 주고 선택률을 셈 */
+const variant=()=>[...(dkey()+U)].reduce((s,c)=>s+c.charCodeAt(0),0)%2?"loss":"gain";
+function count(place,e){const k=`${place}:${variant()}:${e}`;S.nlog=S.nlog||{};if(S.nlog[k]===dkey())return;S.nlog[k]=dkey();save();api({a:"log",k}).catch(()=>{})}
+const home=FILL.home;
+FILL.home=()=>{home();$("lossBox")?.remove();const n=S.log[dkey()]||0,L=variant()==="loss",s=streak();
+  const msg=n>=S.daily?(L?"지금 멈추면 방금 배운 걸 굳힐 기회를 놓쳐요.":"3문항 더 풀면 방금 배운 게 더 오래 남아요."):(L?(s?`오늘 안 풀면 ${s}일 연속 기록이 사라져요.`:"오늘 안 풀면 어제 배운 것부터 흐려져요."):(s?`오늘 풀면 ${s+1}일 연속 기록이 돼요.`:"오늘 풀면 새 연속 기록이 시작돼요."));
+  const d=card(`${n>=S.daily?'<div class="h2">오늘 몫 완료</div>':""}<p class="sub">${msg}</p><button class="btn blink" style="margin-top:10px">${n>=S.daily?"3문항 더 풀기":"지금 풀기"}</button>`);d.id="lossBox";
+  d.querySelector("button").onclick=()=>{count("home","click");openQuiz(3)};$("home").prepend(d);count("home","show")};
+const done=renderDone;renderDone=()=>{done();const L=variant()==="loss",m=$("moreBtn"),go3=m.onclick;
+  m.classList.add("blink");m.textContent=L?"안 풀면 놓치는 3문항 풀기":"3문항 더 풀고 실력 올리기";m.onclick=()=>{count("done","click");go3()};count("done","show")};
 ["wCoin","wXp"].forEach(i=>$(i).onclick=()=>go("shop"));
 /* 레벨 목록 + 복권 */
 const ODDS=[[1,500],[5,150],[14,60],[30,20],[50,0]];

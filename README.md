@@ -39,3 +39,5 @@ Android: Chrome 메뉴 - '앱 설치'
 1. Vercel 프로젝트 → Storage → Upstash Redis 생성 후 연결 (환경변수 자동 등록)
 2. 다시 배포
 3. 관리자 비밀번호 변경: 환경변수 ADMIN_PW
+
+관리자 아이디·비밀번호는 관리자 페이지에서 바꿉니다.
