@@ -55,7 +55,12 @@ const seg=document.createElement("div");seg.className="seg";seg.innerHTML=`<butt
 const bet=card(`<div class="h2">코인 걸고 대결</div><p class="sub">5문제를 각자 풀고, 더 많이 맞힌 사람이 건 코인을 모두 가져가요.</p><input class="fld" id="stake" type="number" min="1" placeholder="걸 코인"><button class="btn" id="mkRoom" style="margin:8px 0">방 만들기</button><input class="fld" id="roomIn" placeholder="받은 방 코드"><button class="btn sec" id="joinRoom" style="margin-top:8px">참가하기</button><p class="sub" id="betMsg"></p>`);sec.appendChild(bet);
 const tab=n=>{[...sec.children].forEach(c=>{if(c.classList.contains("card"))c.classList.toggle("hide",(c===ai)!==(n===1))});[...seg.children].forEach((b,i)=>b.classList.toggle("on",i===n))};
 [...seg.children].forEach((b,i)=>b.onclick=()=>tab(i));
-const fr=FILL.friends;FILL.friends=()=>{fr();tab(0)};
+const fr=FILL.friends;FILL.friends=()=>{fr();tab(0);friends()};
+async function friends(){for(const code of S.friends){try{const f=await api({a:"friend",code,day:dkey()});const row=$("friendList").querySelector(`[data-rm="${code}"]`)?.closest(".frow")||[...$("friendList").querySelectorAll(".frow")].find(x=>x.textContent.includes(code));if(!row||!f.n)continue;
+  row.innerHTML=`<div class="ava"></div><div class="fi"><div class="fn"></div><div class="tiny">오늘 ${f.today}문항, ${f.days}일 실천, ${f.sv}/${TOTQ}문항</div><div class="bar" style="margin-top:7px;height:6px"><i style="width:${Math.min(100,f.sv/TOTQ*100)}%"></i></div></div><button class="btn sec sm">삭제</button>`;
+  row.querySelector(".ava").textContent=f.n[0];row.querySelector(".fn").textContent=f.n;
+  row.querySelector("button").onclick=()=>{S.friends=S.friends.filter(c=>c!==code);save();FILL.friends()}}catch(e){}}}
+const add=$("addFriend").onclick;$("addFriend").onclick=()=>{add();friends()};
 let duel=null;
 async function enter(room,stake,f){
   if(!(stake>0)||S.coin<stake)return toast("코인을 확인해 주세요");
