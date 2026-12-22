@@ -1,0 +1,17 @@
+{
+  "name": "PHYSICS RUN · 넛지로 달리는 물리학",
+  "short_name": "PHYSICS RUN",
+  "description": "2022 개정 교육과정 물리학을 하루 5분씩, 넛지 설계로 꾸준히.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0b14",
+  "theme_color": "#0b0b14",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
