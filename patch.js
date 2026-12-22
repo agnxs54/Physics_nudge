@@ -50,7 +50,7 @@ const done=renderDone;renderDone=()=>{done();const L=variant()==="loss",m=$("mor
 /* 레벨 목록 + 복권 */
 const ODDS=[[1,500],[5,150],[14,60],[30,20],[50,0]];
 const shop=FILL.shop;FILL.shop=()=>{shop();
-  if(S.lotto&&S.lotto.day!==dkey()){let x=Math.random()*100,w=0;for(const[p,c]of ODDS){if((x-=p)<0){w=c;break}}S.coin+=w;S.last=w;delete S.lotto;save();drawWallet();toast(w?`복권 당첨! ${w}코인`:"어제 복권은 꽝이에요")}
+  if(S.lotto&&S.lotto.day!==dkey()){let x=Math.random()*100,w=0;for(const[p,c]of ODDS){if((x-=p)<0){w=c;break}}S.coin+=w;S.last=w;if(w)got(`복권 당첨 ${w}코인`);delete S.lotto;save();drawWallet();toast(w?`복권 당첨! ${w}코인`:"어제 복권은 꽝이에요")}
   $("lottoBox")?.remove();const d=card(`<div class="h2">복권 30코인</div><p class="sub">${ODDS.map(([p,c])=>`${c?c+"코인":"꽝"} ${p}%`).join(", ")}<br>결과는 내일 상점에서 열려요. 하루 한 장.</p><button class="btn" style="margin-top:10px" ${S.lotto?"disabled":""}>${S.lotto?"내일 결과 확인":"사기"}</button>`);d.id="lottoBox";
   d.querySelector("button").onclick=()=>{if(S.coin<30)return toast("코인이 부족해요");S.coin-=30;S.lotto={day:dkey()};save();drawWallet();FILL.shop()};$("shop").appendChild(d);
   const n=$("lvName");n.textContent+=" ›";n.parentElement.onclick=()=>{const l=lvOf(S.xp);let m=$("lvList");if(m)return m.remove();m=card(LVNAME.map((v,i)=>`<p style="padding:6px 0;${i+1===l?"font-weight:800;color:var(--a)":""}">Lv.${i+1} ${v} <span class="tiny">${xpFor(i+1)} XP${i+1===l?" · 지금":i===l?` · ${xpFor(i+1)-S.xp} XP 남음`:""}</span></p>`).join(""));m.id="lvList";n.closest(".card")?.after(m)}};
@@ -79,7 +79,7 @@ $("mkRoom").onclick=()=>enter(Math.random().toString(36).slice(2,7).toUpperCase(
 $("joinRoom").onclick=async()=>{const room=$("roomIn").value.trim().toUpperCase();try{const o=await api({a:"get",room});if(!o.A)return toast("없는 방이에요");if(confirm(`${o.A.n}님과 ${o.A.stake}코인 대결할까요?`))enter(room,o.A.stake,"B")}catch(e){toast("서버 DB를 연결해야 해요")}};
 const fin=finishSession;finishSession=()=>{if(duel){api({a:"set",room:duel.room,f:"s"+duel.f,v:sess.f}).then(poll);duel=null}fin()};
 async function poll(){const d=S&&S.duel;if(!d)return;try{const o=await api({a:"get",room:d.room});if(o.sA==null||o.sB==null||!S.duel)return;
-  const me=o["s"+d.f],you=o[d.f==="A"?"sB":"sA"];S.coin+=me>you?d.stake*2:me===you?d.stake:0;delete S.duel;save();drawWallet();toast(me>you?`이겼어요! ${d.stake*2}코인 획득`:me===you?"비겨서 돌려받았어요":"졌어요. 건 코인이 넘어갔어요")}catch(e){}}
+  const me=o["s"+d.f],you=o[d.f==="A"?"sB":"sA"];S.coin+=me>you?d.stake*2:me===you?d.stake:0;delete S.duel;if(me>=you)got(me>you?`대결 승리 ${d.stake*2}코인`:`대결 무승부, ${d.stake}코인 돌려받음`);save();drawWallet();toast(me>you?`이겼어요! ${d.stake*2}코인 획득`:me===you?"비겨서 돌려받았어요":"졌어요. 건 코인이 넘어갔어요")}catch(e){}}
 setInterval(poll,5000);
 /* 테마 색 사각형 + 매일 알림 */
 const set=FILL.setting;
@@ -91,7 +91,31 @@ FILL.setting=()=>{set();$("accChips").querySelectorAll(".chip").forEach(b=>{if(!
 document.addEventListener("click",e=>{if(S&&S.sound&&e.target.closest("button,.walchip"))beep(660,.04,"triangle",.05)},true);
 $("admLink").onclick=()=>location.href="admin.html";
 async function gift(){const p=U&&db().users[U].pw;if(!S||!p||p.length<4||document.hidden||!$("quiz").classList.contains("hide"))return;
-  try{const {coin}=await api({a:"gift",id:U,pw:p});if(coin){S.coin+=coin;save();drawWallet();bumpWallet();sfx.win();toast(`관리자에게 ${coin}코인을 받았어요!`)}}catch(e){}}
+  try{const {coin}=await api({a:"gift",id:U,pw:p});if(coin){S.coin+=coin;save();drawWallet();bumpWallet();sfx.win();got(`관리자에게 ${coin}코인`);toast(`관리자에게 ${coin}코인을 받았어요!`)}}catch(e){}}
 setInterval(gift,8000);
+/* 받은 내역 + 학습 통계 */
+const got=text=>{S.hist=[{t:Date.now(),text},...(S.hist||[])].slice(0,100);save()};
+PRIZES.forEach(p=>{const f=p.fx;p.fx=(...a)=>{const r=f(...a);got("선물: "+(typeof r==="string"?r:p.name));return r}});
+const ck=check;check=()=>{const q=Q[qi],ok=q.t==="num"?Math.abs(sel-q.a)<1e-6:sel===q.a,n=new Date();ck();
+  S.tl=S.tl||{};(S.tl[dkey()]=S.tl[dkey()]||[]).push((n.getHours()*60+n.getMinutes())*2+(ok?1:0));
+  Object.keys(S.tl).slice(0,-70).forEach(k=>delete S.tl[k]);save()};
+const key=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+const day=(y,m,d)=>new Date(y,m,d);
+const sum=(from,to)=>{let n=0,days=0;for(const d=new Date(from);d<=to;d.setDate(d.getDate()+1)){const c=S.log[key(d)]||0;n+=c;if(c)days++}return{n,days}};
+function stats(){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth(),d=now.getDate(),min=now.getHours()*60+now.getMinutes();
+  const at=o=>day(y,m,d+o),lm=day(y,m-1,Math.min(d,day(y,m,0).getDate()));
+  const by=x=>{const k=key(x),l=(S.tl||{})[k];return l?l.filter(v=>(v>>1)<=min).length+"문항":S.log[k]?"시각 기록 전":"0문항"};
+  const table=(head,rows)=>`<table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:14px"><tr>${head.map(h=>`<th style="text-align:left;padding:6px 2px">${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td style="border-top:1px solid var(--line);padding:6px 2px">${c}</td>`).join("")}</tr>`).join("")}</table>`;
+  const mon=-((now.getDay()+6)%7);
+  const range=(label,a,b)=>{const s=sum(a,b),t=Object.entries(S.tl||{}).filter(([k])=>{const x=new Date(k.replace(/-/g,"/"));return x>=a&&x<=b}).flatMap(e=>e[1]);
+    return[label,s.n+"문항",s.days+"일",s.days?Math.round(s.n/s.days)+"문항":"0문항",t.length?Math.round(t.filter(v=>v&1).length/t.length*100)+"%":"기록 전"]};
+  const week=[...Array(7)].map((_,i)=>{const x=at(i-6);return[x,S.log[key(x)]||0]}),max=Math.max(1,...week.map(w=>w[1]));
+  const box=card(`<div class="h2">같은 시각까지 비교</div>${table(["날","이 시각까지","하루 전체"],[["오늘",at(0)],["어제",at(-1)],["지난주 같은 요일",at(-7)],["지난달 같은 날",lm]].map(([l,x])=>[l,by(x),(S.log[key(x)]||0)+"문항"]))}`);
+  const box2=card(`<div class="h2">주간·월간</div>${table(["기간","푼 문제","실천","하루 평균","정답률"],[range("이번 주",at(mon),at(0)),range("지난주",at(mon-7),at(mon-1)),range("지난주 이때까지",at(mon-7),at(-7)),range("이번 달",day(y,m,1),at(0)),range("지난달",day(y,m-1,1),day(y,m,0)),range("지난달 이날까지",day(y,m-1,1),lm)])}`);
+  const box3=card(`<div class="h2">최근 7일</div>${week.map(([x,n])=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px"><span style="width:44px">${x.getMonth()+1}/${x.getDate()}</span><i style="height:12px;background:var(--a);width:${n/max*65}%"></i>${n}</div>`).join("")}`);
+  const box4=card(`<div class="h2">받은 내역</div>${(S.hist||[]).length?S.hist.slice(0,30).map(h=>`<p style="font-size:14px;padding:6px 0;border-top:1px solid var(--line)">${new Date(h.t).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"})} ${h.text}</p>`).join(""):'<p class="sub">아직 받은 게 없어요. 지금부터 받는 것이 여기에 쌓여요.</p>'}`);
+  const w=document.createElement("div");w.id="statBox";w.append(box,box2,box3,box4);return w}
+const rec=FILL.record;FILL.record=()=>{rec();$("statBox")?.remove();$("record").appendChild(stats())};
 if(U&&S){push();gift();go("home",false);const p=db().users[U].pw;if(p&&p.length>=4)api({a:"load",id:U,pw:p}).then(({data})=>{if(data&&data.xp>S.xp){S=Object.assign({},DEF,data);save();go("home",false)}}).catch(()=>{})}
 })();
