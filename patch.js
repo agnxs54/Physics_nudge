@@ -57,7 +57,11 @@ const bet=card(`<div class="h2">코인 걸고 대결</div><p class="sub">5문제
 const tab=n=>{[...sec.children].forEach(c=>{if(c.classList.contains("card"))c.classList.toggle("hide",(c===ai)!==(n===1))});[...seg.children].forEach((b,i)=>b.classList.toggle("on",i===n))};
 [...seg.children].forEach((b,i)=>b.onclick=()=>tab(i));
 const fr=FILL.friends;FILL.friends=()=>{fr();tab(0);friends()};
-async function friends(){for(const code of S.friends){try{const f=await api({a:"friend",code,day:dkey()});const row=$("friendList").querySelector(`[data-rm="${code}"]`)?.closest(".frow")||[...$("friendList").querySelectorAll(".frow")].find(x=>x.textContent.includes(code));if(!row||!f.n)continue;
+async function friends(){
+  let st=$("syncState");if(!st){st=document.createElement("p");st.id="syncState";st.className="sub";seg.after(st)}
+  const p=db().users[U].pw;
+  if(!p||p.length<4)st.textContent="내 기록이 서버에 안 올라가요. 로그아웃하고 비밀번호 4자 이상으로 다시 로그인해 주세요.";
+  else try{await api({a:"save",id:U,pw:p,data:S});st.textContent="내 기록 서버 저장됨"}catch(e){st.textContent=e.err==="nodb"?"서버에 DB가 연결되지 않았어요. Vercel에서 Redeploy해 주세요.":e.err==="pw"?"서버의 비밀번호와 달라요.":"서버 연결 실패: api/db.js가 올라갔는지 확인해 주세요."}for(const code of S.friends){try{const f=await api({a:"friend",code,day:dkey()});const row=$("friendList").querySelector(`[data-rm="${code}"]`)?.closest(".frow")||[...$("friendList").querySelectorAll(".frow")].find(x=>x.textContent.includes(code));if(!row)continue;if(!f.n){const t=row.querySelector(".tiny");if(t)t.textContent="서버에 기록이 없어요. 친구가 비밀번호 4자 이상으로 다시 로그인해야 해요.";continue}
   row.innerHTML=`<div class="ava"></div><div class="fi"><div class="fn"></div><div class="tiny">오늘 ${f.today}문항, ${f.days}일 실천, ${f.sv}/${TOTQ}문항</div><div class="bar" style="margin-top:7px;height:6px"><i style="width:${Math.min(100,f.sv/TOTQ*100)}%"></i></div></div><button class="btn sec sm">삭제</button>`;
   row.querySelector(".ava").textContent=f.n[0];row.querySelector(".fn").textContent=f.n;
   row.querySelector("button").onclick=()=>{S.friends=S.friends.filter(c=>c!==code);save();FILL.friends()}}catch(e){}}}
@@ -81,5 +85,9 @@ FILL.setting=()=>{set();$("accChips").querySelectorAll(".chip").forEach(b=>{if(!
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:physrun\r\nBEGIN:VEVENT\r\nUID:physrun-daily\r\nDTSTAMP:${d}T000000Z\r\nDTSTART:${d}T${t}\r\nRRULE:FREQ=DAILY\r\nSUMMARY:오늘 안 풀면 연속 기록이 끊겨요\r\nURL:${location.origin}\r\nBEGIN:VALARM\r\nTRIGGER:PT0M\r\nACTION:DISPLAY\r\nDESCRIPTION:물리 런\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`],{type:"text/calendar"}));a.download="physics-run.ics";a.click()}}};
 /* 효과음: 버튼 터치 */
 document.addEventListener("click",e=>{if(S&&S.sound&&e.target.closest("button,.walchip"))beep(660,.04,"triangle",.05)},true);
-if(U&&S){go("home",false);const p=db().users[U].pw;if(p&&p.length>=4)api({a:"load",id:U,pw:p}).then(({data})=>{if(data&&data.xp>S.xp){S=Object.assign({},DEF,data);save();go("home",false)}}).catch(()=>{})}
+$("admLink").onclick=()=>location.href="admin.html";
+async function gift(){const p=U&&db().users[U].pw;if(!S||!p||p.length<4||document.hidden||!$("quiz").classList.contains("hide"))return;
+  try{const {coin}=await api({a:"gift",id:U,pw:p});if(coin){S.coin+=coin;save();drawWallet();bumpWallet();sfx.win();toast(`관리자에게 ${coin}코인을 받았어요!`)}}catch(e){}}
+setInterval(gift,8000);
+if(U&&S){push();gift();go("home",false);const p=db().users[U].pw;if(p&&p.length>=4)api({a:"load",id:U,pw:p}).then(({data})=>{if(data&&data.xp>S.xp){S=Object.assign({},DEF,data);save();go("home",false)}}).catch(()=>{})}
 })();
