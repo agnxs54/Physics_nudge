@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0b0b14">
+<meta name="theme-color" content="#0d0d0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PHYSICS RUN">
@@ -12,13 +12,19 @@
 <title>PHYSICS RUN</title>
 <style>
 :root{
- --bg:#0b0b14; --card:#14141f; --card2:#1c1c2b; --line:#2a2a3d;
- --ink:#f4f4f8; --sub:#9494ab; --dim:#6b6b80;
- --a:#ffd60a; --a2:#ffb300;
+ --bg:#0d0d0d; --card:#141414; --card2:#1c1c1c; --line:#2b2b2b;
+ --ink:#f2f2f2; --sub:#a3a3a3; --dim:#6f6f6f;
+ --a:#d8d8d8; --a2:#9a9a9a;
  --g:#3ddc84; --o:#ff9f45; --r:#ff5a52; --coin:#ffc53d;
  --rad:18px; --safeb:env(safe-area-inset-bottom,0px); --safet:env(safe-area-inset-top,0px);
 }
-html[data-theme="light"]{--bg:#f7f7f4;--card:#fff;--card2:#efefea;--line:#e3e3db;--ink:#15151c;--sub:#6e6e80;--dim:#9a9aae}
+html[data-theme="light"]{--bg:#f2f2f0;--card:#fff;--card2:#eaeae7;--line:#dcdcd8;--ink:#0f0f0f;--sub:#5e5e5e;--dim:#8d8d8d}
+html[data-accent="graphite"]{--a:#d8d8d8;--a2:#9a9a9a}
+html[data-theme="light"][data-accent="graphite"]{--a:#1a1a1a;--a2:#4a4a4a}
+html[data-accent="silver"]{--a:#f0f0f0;--a2:#b8b8b8}
+html[data-theme="light"][data-accent="silver"]{--a:#3c3c3c;--a2:#6d6d6d}
+html[data-accent="stone"]{--a:#cfc9c0;--a2:#9a9289}
+html[data-theme="light"][data-accent="stone"]{--a:#423c34;--a2:#6d665d}
 html[data-accent="amber"]{--a:#ffd60a;--a2:#ffb300}
 html[data-accent="mint"]{--a:#45e3c0;--a2:#17bfa0}
 html[data-accent="coral"]{--a:#ff7a6b;--a2:#f2543d}
@@ -369,6 +375,7 @@ table.t td:last-child{text-align:right;color:var(--ink);font-weight:700}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 <link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="editorial.css">
 </head>
 <body>
 
@@ -652,7 +659,7 @@ const dkey=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullY
 const EXPDEF={gain:"지금 하면 {n}일 연속이 돼요.",loss:"오늘 넘기면 {n}일 연속이 끊겨요.",mode:"ab"};
 let U=null,S=null,adm=false;
 const DEF={daily:5,unit:0,cue:"등교 직후",time:"07:40",place:"교실 내 자리",course:"mix",
- goalDays:66,alarm:false,geo:false,loc:null,mode:"auto",acc:"amber",game:true,sound:true,
+ goalDays:66,alarm:false,geo:false,loc:null,mode:"auto",acc:"graphite",game:true,sound:true,
  start:null,log:{},rest:{},pos:{},stats:{},wrong:{},time_spent:0,
  coin:0,xp:0,xpSpent:0,skins:["classic"],skin:"classic",boost:null,easyTicket:0,
  tutor:"volt",cheer:true,pop:true,deadline:"",plan:null,
@@ -688,18 +695,18 @@ const sfx={
 };
 
 /* ───── 테마 ───── */
-const ACCENTS=[["amber","노랑"],["tangerine","탠저린"],["coral","코랄"],["magma","마그마"],["rose","핑크"],
+const ACCENTS=[["graphite","그래파이트"],["silver","실버"],["stone","스톤"],["mono","모노"],["amber","노랑"],["tangerine","탠저린"],["coral","코랄"],["magma","마그마"],["rose","핑크"],
  ["sakura","벚꽃"],["grape","포도"],["violet","보라"],["sky","하늘"],["ice","아이스"],["ocean","오션"],
  ["mint","민트"],["forest","포레스트"],["lime","라임"],["sand","샌드"],["mono","모노"]];
-const ACOL={amber:"#ffd60a",mint:"#45e3c0",coral:"#ff7a6b",violet:"#b18cff",sky:"#5ab8ff",lime:"#c2e94b",
+const ACOL={graphite:"#8e8e8e",silver:"#c9c9c9",stone:"#a8a096",amber:"#ffd60a",mint:"#45e3c0",coral:"#ff7a6b",violet:"#b18cff",sky:"#5ab8ff",lime:"#c2e94b",
  rose:"#ff8fc4",tangerine:"#ffa23d",ocean:"#3fd4e8",grape:"#9b7bff",forest:"#5ed88a",sakura:"#ffb3c7",
  sand:"#e8c88a",ice:"#9fd8ff",magma:"#ff6b5a",mono:"#d7d7e2"};
 function applyTheme(){
   const m=(S&&S.mode)||"auto";
   const dark=m==="dark"||(m==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme=dark?"dark":"light";
-  document.documentElement.dataset.accent=(S&&S.acc)||"amber";
-  document.querySelector('meta[name=theme-color]').content=dark?"#0b0b14":"#f7f7f4";
+  document.documentElement.dataset.accent=(S&&S.acc)||"graphite";
+  document.querySelector('meta[name=theme-color]').content=dark?"#0d0d0d":"#f2f2f0";
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
 const cvar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
