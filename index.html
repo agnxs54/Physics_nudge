@@ -735,7 +735,7 @@ const lDone=x=>(S.pos[x.key]||0)>=x.l.qs.length;
 function nextLesson(){const i=Math.max(0,LES.findIndex(x=>x.ui===S.unit));
  for(let k=0;k<LES.length;k++){const x=LES[(i+k)%LES.length];if(!lDone(x))return x}return null}
 const activeDays=()=>Object.keys(S.log).filter(k=>S.log[k]>0).length;
-const dayIdx=()=>Math.round((new Date(dkey().replace(/-/g,"/"))-new Date(S.start.replace(/-/g,"/")))/864e5)+1;
+const dayIdx=()=>(S.start||(S.start=dkey()),0)+Math.round((new Date(dkey().replace(/-/g,"/"))-new Date(S.start.replace(/-/g,"/")))/864e5)+1;
 function streak(){let c=0;for(let i=0;i>-200;i--){const k=dkey(i);
  if((S.log[k]||0)>0)c++;else if(S.rest[k])continue;else if(i===0)continue;else break}return c}
 const dueWrong=()=>Object.values(S.wrong).filter(w=>w.due<=Date.now());
@@ -1947,5 +1947,6 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
 </script>
 <script src="patch.js"></script>
 <script src="concept.js"></script>
+<script src="features.js"></script>
 </body>
 </html>

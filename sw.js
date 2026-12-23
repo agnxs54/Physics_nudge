@@ -1,5 +1,5 @@
-const CACHE="physrun-v8-0-0";
-const FILES=["./","./index.html","./questions.js","./questions-plus.js","./extras.js","./patch.js","./design.css","./concept.js","./manifest.webmanifest","./icon-192.png","./icon-512.png","./icon-180.png"];
+const CACHE="physrun-v9-0-0";
+const FILES=["./","./index.html","./questions.js","./questions-plus.js","./extras.js","./patch.js","./design.css","./concept.js","./features.js","./manifest.webmanifest","./icon-192.png","./icon-512.png","./icon-180.png"];
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES).catch(()=>{})).then(()=>self.skipWaiting()));
 });
