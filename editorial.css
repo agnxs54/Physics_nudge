@@ -143,3 +143,77 @@ select.fld{background-image:none}
   *{animation:none!important;transition:none!important;filter:none!important}
   .rv,.ki span{opacity:1;transform:none}
 }
+
+/* ───── v14 보정 ───── */
+
+/* A · 대비 오류 수정 : 밝은 테마에서 글씨가 사라지던 문제 */
+html[data-theme="light"]{--a:#1f1f1f;--a2:#4a4a4a}
+html[data-theme="light"][data-accent="amber"]{--a:#8a6a00;--a2:#6b5200}
+html[data-theme="light"][data-accent="silver"]{--a:#3c3c3c}
+.btn{color:#fff!important;background:var(--a)!important}
+html[data-theme="dark"] .btn{color:#0d0d0d!important}
+.btn.sec{color:var(--ink)!important;background:transparent!important}
+.btn:disabled{color:var(--dim)!important;background:transparent!important}
+.chip.on{background:var(--ink)!important;color:var(--bg)!important}
+.walchip,.walchip.c,.walchip.x{color:var(--ink)!important}
+.link,#home .hero b,#streakNum,.prizeName,.stats b,.fcode{color:var(--ink)!important}
+.fcode{opacity:1!important;letter-spacing:.3em;font-weight:600}
+.tiny,.sub{color:var(--sub)!important}
+.item .nm,.node,.h2,.lv b{color:var(--ink)!important}
+.bar i,.meter i{background:var(--ink)!important}
+
+/* B · 설정·입력의 각진 느낌 완화 */
+#setting .card{padding:24px 0 10px!important}
+#setting .fld,#plan .fld{border:1px solid var(--line)!important;border-radius:12px!important;
+  padding:13px 14px!important;background:var(--card2)!important}
+#setting .fld:focus{border-color:var(--ink)!important}
+#setting .chip,#plan .chip{border-radius:999px!important;padding:11px 16px!important}
+#setting .btn,#plan .btn{border-radius:12px!important}
+#setting .btn.sm,#plan .btn.sm{border-radius:10px!important}
+#setting .sw input{border-radius:999px!important;width:48px;height:28px}
+#setting .sw input::after{border-radius:50%!important;width:22px;height:22px;top:2px;left:3px}
+#setting .sw input:checked::after{left:23px}
+#setting .shopgrid .item{border-radius:14px!important}
+
+/* C · 과목 전환 바 */
+.subbar{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px;scrollbar-width:none}
+.subbar::-webkit-scrollbar{display:none}
+.sbtn{flex:none;padding:9px 16px;border:1px solid var(--line);border-radius:999px;
+  font-size:13.5px;color:var(--sub);transition:.45s cubic-bezier(.16,1,.3,1)}
+.sbtn.on{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+html[data-theme="light"] .sbtn.on{color:#fff}
+.sbtn.add{color:var(--dim)}
+
+/* D · 탭바 위 팝업 */
+.popbar{position:fixed;left:50%;transform:translateX(-50%) translateY(0);
+  bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(520px,calc(100% - 28px));
+  display:flex;align-items:center;gap:8px;z-index:60;
+  background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);
+  border:1px solid var(--line);border-radius:14px;padding:12px 14px;
+  animation:popIn .7s cubic-bezier(.16,1,.3,1) both}
+@keyframes popIn{from{opacity:0;filter:blur(10px);transform:translateX(-50%) translateY(14px)}}
+.popbar.hide{display:none!important}
+.popbar .pbody{flex:1;text-align:left}
+.popbar b{display:block;font-size:14.5px;font-weight:600;letter-spacing:-.02em}
+.popbar span{display:block;font-size:11.5px;color:var(--dim);margin-top:2px}
+.popbar .pclose{width:30px;height:30px;border-radius:50%;color:var(--dim);font-size:13px}
+.popbar .pclose:active{background:var(--card2)}
+
+/* E · 달력 */
+.calhead{display:flex;align-items:center;justify-content:space-between;margin:12px 0 10px}
+.calhead b{font-size:15px;font-weight:600}
+.calhead button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);font-size:15px}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cdow{font-size:11px;color:var(--dim);padding:4px 0}
+.cday{padding:9px 0;border-radius:10px;font-size:13.5px;border:1px solid transparent;
+  transition:.35s cubic-bezier(.16,1,.3,1)}
+.cday.past{color:var(--dim);opacity:.45}
+.cday.td{border-color:var(--line)}
+.cday.sel{background:var(--ink);color:var(--bg);font-weight:600}
+html[data-theme="light"] .cday.sel{color:#fff}
+.cday:active{background:var(--card2)}
+
+/* F · 개념 탭 탐구/그래프 블록 */
+.expbox{border-left:2px solid var(--line);padding:10px 0 10px 14px;margin-top:14px}
+.expbox .lb{font-size:11px;color:var(--dim);text-transform:lowercase;letter-spacing:.08em}
+.expbox p{font-size:14px;line-height:1.65;color:var(--sub);margin-top:6px}

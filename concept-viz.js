@@ -207,7 +207,7 @@ const FALL={lab:"요점",note:"이 소단원은 아래 요점으로 정리돼 �
 
 /* ── 뷰 만들기 ───────────────────────────────── */
 function makeViz(name){
-  const sim=SIM[name]||FALL,box=document.createElement("div");box.className="viz";
+  const sim=SIM[name]||(window.SIMX&&SIMX[name])||FALL,box=document.createElement("div");box.className="viz";
   const p={};(sim.ps||[]).forEach(s=>p[s.id]=s.val);
   box.innerHTML=`<div class="vzhead"><div class="vzname">${sim.lab}</div><div class="vzlab">interactive</div></div>
    <canvas></canvas>
@@ -234,7 +234,7 @@ function makeViz(name){
   addEventListener("resize",()=>{size();frame()});
   return box;
 }
-window.makeViz=makeViz;
+window.makeViz=makeViz;window.SIMBASE=SIM;
 
 /* ── 개념 탭 재구성 ──────────────────────────── */
 function buildConcept(){
@@ -249,7 +249,9 @@ function buildConcept(){
     LES.filter(x=>x.ui===ui).forEach(x=>{
       const card=document.createElement("div");card.className="card rv";
       card.innerHTML=`<div class="h2">${x.m.name} · ${x.l.name}</div>`;
-      card.append(makeViz(x.l.name));
+      card.append(makeViz(x.l.viz||x.l.name));
+      if(x.l.exp){const e=document.createElement("div");e.className="expbox";
+        e.innerHTML=`<div class="lb">experiment</div><p>${x.l.exp}</p>`;card.append(e)}
       const det=document.createElement("details");det.style.marginTop="14px";
       det.innerHTML=`<summary style="cursor:pointer;font-size:14px;font-weight:500">자세한 개념 정리 보기</summary>
         <ul style="margin-top:12px">${x.l.qs.map(q=>`<li style="margin:10px 0 0 18px;font-size:15px;line-height:1.6">${
