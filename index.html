@@ -1800,8 +1800,8 @@ function fillRecord(){
 }
 
 /* ───── 설정 ───── */
-let deferredPrompt=null;
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e});
+var deferredPrompt=null;window.deferredPrompt=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;window.deferredPrompt=e});
 function fillSet(){
   $("setDaily").value=S.daily;$("setCue").value=S.cue;$("setTime").value=S.time;
   $("setPlace").value=S.place;$("setCourse").value=S.course;$("setDeadline").value=S.deadline||"";
@@ -1955,5 +1955,8 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
 <script src="patch.js"></script>
 <script src="concept.js"></script>
 <script src="features.js"></script>
+<script src="concept-viz.js"></script>
+<script src="settings-ui.js"></script>
+<script src="motion.js"></script>
 </body>
 </html>
